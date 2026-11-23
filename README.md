@@ -1,43 +1,35 @@
 # مركز مساعدة HRwhats — Next.js + TypeScript + Tailwind
 
-موقع مركز المساعدة (عربي/إنجليزي، فاتح/داكن، بحث فوري) + لوحة تحكم لإضافة المحتوى. بدون إنشاء حسابات: دخول واحد فقط.
+موقع مركز المساعدة العام (عربي/إنجليزي، فاتح/داكن، بحث فوري). **للقراءة فقط.**
+
+> لوحة التحكم انتقلت إلى لوحة الدعم: **support.hrwhats.com/docs** (للمدراء).
+> المقالات والأقسام والإعدادات والصور كلها هناك، وروابط `/admin` هنا تتحول إليها تلقائيًا.
 
 ## التشغيل
 
 ```bash
 npm install
-cp .env.example .env.local   # ثم عدّل اسم المستخدم وكلمة المرور والمفتاح و DATABASE_URL
-npm run db:setup             # ينشئ قاعدة MySQL والجداول ويستورد data/content.json أول مرة
+cp .env.example .env.local   # DATABASE_URL = قاعدة لوحة الدعم
 npm run dev                  # http://localhost:3000
 ```
 
-لوحة التحكم: `/admin` (تحوّلك تلقائيًا لصفحة الدخول).
+## من أين تأتي البيانات
 
-## الإنتاج
+- الجداول `docs_categories` و `docs_articles` و `docs_settings` في **قاعدة لوحة الدعم**،
+  وتُنشأ هناك بـ `php artisan migrate`. الوصول كله من `lib/db.ts`.
+- الصور تُرفع من محرر لوحة الدعم وتُخدم من `support.hrwhats.com/docs-media/...`.
+- الصفحات `force-dynamic`، فأي حفظ في اللوحة يظهر فورًا.
+
+## النقل من النسخة القديمة (مرة واحدة)
+
+في مشروع `support-hrwhats`:
 
 ```bash
-npm run build && npm start
+php artisan migrate
+# من قاعدة docs القديمة (ضع DOCS_DB_URL في .env):
+php artisan docs:import --uploads=/path/to/docs/data/uploads
+# أو من ملف JSON:
+php artisan docs:import --json=/path/to/docs/data/content.json --uploads=/path/to/docs/data/uploads
 ```
 
-## كيف يعمل
-
-| المسار | الوظيفة |
-|---|---|
-| `/` | الرئيسية: الأقسام + البحث |
-| `/c/[slug]` | صفحة قسم |
-| `/a/[slug]` | صفحة مقال |
-| `/admin` | المقالات (إضافة، تعديل، حذف، مسودة/منشور) |
-| `/admin/categories` | الأقسام (أيقونة، ترتيب، ظهور في الشريط العلوي) |
-| `/admin/settings` | عنوان الصفحة الرئيسية، التذييل، الروابط |
-
-- **المحتوى** يُخزَّن في MySQL (الجداول في `db/schema.sql`، والوصول كله من `lib/db.ts`).
-  `data/content.json` هو المحتوى الأولي فقط، ويُستورد مرة واحدة عند تشغيل `npm run db:setup` على قاعدة فارغة.
-- **كتابة المقال**: محرر HTML فيه أزرار جاهزة (عنوان، قائمة، نصيحة، ملاحظة، Endpoint، كتلة كود، جدول) ومعاينة مباشرة.
-  كتل الكود تُكتب هكذا ويضاف لها زر النسخ تلقائيًا: `<pre data-lang="JSON">...</pre>`
-- **الإنجليزية اختيارية**: إن تُركت فارغة يعرض الموقع النص العربي.
-- **الأمان**: جلسة JWT في كوكي `httpOnly`، حماية في الـ middleware وفي كل صفحة وأكشن، وحد لمحاولات الدخول (5 كل 15 دقيقة).
-
-## ملاحظة النشر
-
-يعمل مع MySQL 8 أو MariaDB 10.4+. اضبط `DATABASE_URL` على الخادم ثم شغّل `npm run db:setup` مرة واحدة.
-الصور المرفوعة ما زالت تُحفظ في `data/uploads`، فعلى VPS أو Docker اجعل مجلد `data` دائمًا (volume).
+ثم غيّر `DATABASE_URL` هنا إلى قاعدة لوحة الدعم.

@@ -2,7 +2,8 @@ import "server-only";
 import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
 import type { Article, Category, IconName, Lang, Bi, Settings } from "./types";
 
-// التخزين في MySQL. هذا الملف هو نقطة الوصول الوحيدة للبيانات، والجداول في db/schema.sql.
+// التخزين في قاعدة لوحة الدعم (support.hrwhats.com): الجداول docs_categories / docs_articles / docs_settings
+// تُنشأ بمايغريشن هناك، والمحتوى يُدار من لوحة الدعم (/docs). هذا الموقع يقرأ فقط.
 // نحفظ الاتصال في globalThis حتى لا تُفتح اتصالات جديدة مع كل إعادة تحميل في وضع التطوير.
 const g = globalThis as unknown as { mysqlPool?: Pool };
 
@@ -46,11 +47,11 @@ const toArticle = (r: RowDataPacket): Article => ({
 
 /* ---------- القراءة ---------- */
 export async function getCategories(): Promise<Category[]> {
-  return (await rows("SELECT * FROM categories ORDER BY sort_order, id")).map(toCategory);
+  return (await rows("SELECT * FROM docs_categories ORDER BY sort_order, id")).map(toCategory);
 }
 
 export async function getCategory(id: string) {
-  const [r] = await rows("SELECT * FROM categories WHERE id = ?", [id]);
+  const [r] = await rows("SELECT * FROM docs_categories WHERE id = ?", [id]);
   return r ? toCategory(r) : null;
 }
 
@@ -59,17 +60,17 @@ export async function getArticles(opts: { categoryId?: string; all?: boolean } =
   const params: unknown[] = [];
   if (!opts.all) where.push("published = 1");
   if (opts.categoryId) where.push("category_id = ?"), params.push(opts.categoryId);
-  const sql = `SELECT * FROM articles ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY sort_order, id`;
+  const sql = `SELECT * FROM docs_articles ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY sort_order, id`;
   return (await rows(sql, params)).map(toArticle);
 }
 
 export async function getArticle(id: string, all = false) {
-  const [r] = await rows(`SELECT * FROM articles WHERE id = ? ${all ? "" : "AND published = 1"}`, [id]);
+  const [r] = await rows(`SELECT * FROM docs_articles WHERE id = ? ${all ? "" : "AND published = 1"}`, [id]);
   return r ? toArticle(r) : null;
 }
 
 export async function getSettings(): Promise<Settings> {
-  const [r] = await rows("SELECT * FROM settings WHERE id = 1");
+  const [r] = await rows("SELECT * FROM docs_settings WHERE id = 1");
   if (!r) return { siteName: "Help Center", heroTitle: { ar: "", en: "" }, footerText: { ar: "", en: "" }, whatsappUrl: "", websiteUrl: "", privacyUrl: "" };
   return {
     siteName: r.site_name,
@@ -89,14 +90,14 @@ export async function upsertArticle(original: string, a: Article): Promise<strin
   try {
     if (original) {
       const [res] = await pool().query<mysql.ResultSetHeader>(
-        `UPDATE articles SET id = ?, category_id = ?, sort_order = ?, published = ?, updated_at = ?,
+        `UPDATE docs_articles SET id = ?, category_id = ?, sort_order = ?, published = ?, updated_at = ?,
          title_ar = ?, title_en = ?, body_ar = ?, body_en = ? WHERE id = ?`,
         [...v, original],
       );
       if (res.affectedRows) return;
     }
     await pool().query(
-      `INSERT INTO articles (id, category_id, sort_order, published, updated_at, title_ar, title_en, body_ar, body_en)
+      `INSERT INTO docs_articles (id, category_id, sort_order, published, updated_at, title_ar, title_en, body_ar, body_en)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       v,
     );
@@ -108,7 +109,7 @@ export async function upsertArticle(original: string, a: Article): Promise<strin
 }
 
 export async function removeArticle(id: string) {
-  await pool().query("DELETE FROM articles WHERE id = ?", [id]);
+  await pool().query("DELETE FROM docs_articles WHERE id = ?", [id]);
 }
 
 /** original فارغ = قسم جديد. تغيير الرابط ينقل المقالات معه (ON UPDATE CASCADE). */
@@ -117,14 +118,14 @@ export async function upsertCategory(original: string, c: Category): Promise<str
   try {
     if (original) {
       const [res] = await pool().query<mysql.ResultSetHeader>(
-        `UPDATE categories SET id = ?, icon = ?, sort_order = ?, nav = ?,
+        `UPDATE docs_categories SET id = ?, icon = ?, sort_order = ?, nav = ?,
          title_ar = ?, title_en = ?, desc_ar = ?, desc_en = ? WHERE id = ?`,
         [...v, original],
       );
       if (res.affectedRows) return;
     }
     await pool().query(
-      `INSERT INTO categories (id, icon, sort_order, nav, title_ar, title_en, desc_ar, desc_en)
+      `INSERT INTO docs_categories (id, icon, sort_order, nav, title_ar, title_en, desc_ar, desc_en)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       v,
     );
@@ -136,7 +137,7 @@ export async function upsertCategory(original: string, c: Category): Promise<str
 
 export async function removeCategory(id: string): Promise<string | undefined> {
   try {
-    await pool().query("DELETE FROM categories WHERE id = ?", [id]);
+    await pool().query("DELETE FROM docs_categories WHERE id = ?", [id]);
   } catch (e) {
     if (errno(e) === HAS_CHILDREN) return "انقل مقالات القسم أو احذفها أولًا.";
     throw e;
@@ -146,7 +147,7 @@ export async function removeCategory(id: string): Promise<string | undefined> {
 export async function updateSettings(s: Settings) {
   const v = [s.siteName, s.heroTitle.ar, s.heroTitle.en, s.footerText.ar, s.footerText.en, s.whatsappUrl, s.websiteUrl, s.privacyUrl];
   await pool().query(
-    `INSERT INTO settings (id, site_name, hero_ar, hero_en, footer_ar, footer_en, whatsapp_url, website_url, privacy_url)
+    `INSERT INTO docs_settings (id, site_name, hero_ar, hero_en, footer_ar, footer_en, whatsapp_url, website_url, privacy_url)
      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE site_name = VALUES(site_name), hero_ar = VALUES(hero_ar), hero_en = VALUES(hero_en),
        footer_ar = VALUES(footer_ar), footer_en = VALUES(footer_en), whatsapp_url = VALUES(whatsapp_url),
