@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 // لوحة التحكم انتقلت إلى لوحة الدعم: كل روابط /admin تتحول إلى هناك.
 export function middleware() {

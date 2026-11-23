@@ -9,14 +9,14 @@
 
 ```bash
 npm install
-cp .env.example .env.local   # DATABASE_URL = قاعدة لوحة الدعم
+cp .env.example .env.local   # SUPPORT_API_URL = عنوان لوحة الدعم
 npm run dev                  # http://localhost:3000
 ```
 
 ## من أين تأتي البيانات
 
-- الجداول `docs_categories` و `docs_articles` و `docs_settings` في **قاعدة لوحة الدعم**،
-  وتُنشأ هناك بـ `php artisan migrate`. الوصول كله من `lib/db.ts`.
+- موقع Docs يقرأ الأقسام والمقالات المنشورة والإعدادات من `GET /api/support/docs` في Support.
+- جداول المحتوى موجودة في قاعدة Support وتُنشأ بـ `php artisan migrate`.
 - الصور تُرفع من محرر لوحة الدعم وتُخدم من `support.hrwhats.com/docs-media/...`.
 - الصفحات `force-dynamic`، فأي حفظ في اللوحة يظهر فورًا.
 
@@ -32,4 +32,5 @@ php artisan docs:import --uploads=/path/to/docs/data/uploads
 php artisan docs:import --json=/path/to/docs/data/content.json --uploads=/path/to/docs/data/uploads
 ```
 
-ثم غيّر `DATABASE_URL` هنا إلى قاعدة لوحة الدعم.
+انشر Support أولاً وتحقق أن `/api/support/docs` يستجيب ويحتوي على المحتوى المستورد.
+ثم انشر Docs مع `SUPPORT_API_URL` وتحقق من `/api/health` فيه.
