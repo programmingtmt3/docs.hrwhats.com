@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chev } from "@/components/Icon";
 import { Top } from "@/components/Top";
-import { getArticles, getCategory, pick } from "@/lib/db";
+import { getArticles, getCategory, pick } from "@/lib/content";
 import { getLang, U } from "@/lib/i18n";
 import { stripHtml } from "@/lib/html";
 

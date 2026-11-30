@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Top } from "@/components/Top";
-import { getArticles, getCategories, getSettings, pick } from "@/lib/db";
+import { getArticles, getCategories, getSettings, pick } from "@/lib/content";
 import { getLang, U } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCategories, getSettings, pick } from "@/lib/db";
+import { getCategories, getSettings, pick } from "@/lib/content";
 import { getLang, U } from "@/lib/i18n";
 import { LangToggle } from "./LangToggle";
 import { Logo } from "./Logo";

@@ -1,4 +1,4 @@
-import { getSettings, pick } from "@/lib/db";
+import { getSettings, pick } from "@/lib/content";
 import { getLang, U } from "@/lib/i18n";
 
 export async function Footer() {

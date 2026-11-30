@@ -1,9 +1,13 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 export async function setLang(lang: "ar" | "en") {
-  (await cookies()).set("lang", lang === "en" ? "en" : "ar", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  (await cookies()).set("lang", lang === "en" ? "en" : "ar", {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
   revalidatePath("/", "layout");
 }

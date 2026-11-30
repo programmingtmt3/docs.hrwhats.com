@@ -16,7 +16,6 @@ export interface Article {
   id: string;
   categoryId: string;
   order: number;
-  published: boolean;
   updatedAt: string;
   title: Bi;
   body: Bi; // HTML
