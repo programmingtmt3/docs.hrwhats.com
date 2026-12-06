@@ -1,11 +1,9 @@
 export type Lang = "ar" | "en";
 export type Bi = { ar: string; en: string };
-export const ICONS = ["book", "rocket", "chat", "list", "grid", "code"] as const;
-export type IconName = (typeof ICONS)[number];
 
 export interface Category {
   id: string;
-  icon: IconName;
+  icon: string;
   order: number;
   nav: boolean; // يظهر في شريط الروابط العلوي
   title: Bi;
